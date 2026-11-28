@@ -961,29 +961,35 @@ st.divider()
 
 st.header("Export Report")
 
-# Only generate PDF when all required figures exist
 if (
     fig_potential is not None
     and fig_challenge is not None
     and fig_mon is not None
     and fig_dartboard is not None
 ):
-    pdf_data = create_pdf_report(
-        df,
-        aggregated_df,
-        fig_potential,
-        fig_challenge,
-        fig_mon,
-        fig_dartboard
-    )
-
-    st.download_button(
-        label="Download PDF Report",
-        data=pdf_data,
-        file_name="MON_Attractiveness_Analysis.pdf",
-        mime="application/pdf",
-        width="stretch"
-    )
+    try:
+        pdf_data = create_pdf_report(
+            df,
+            aggregated_df,
+            fig_potential,
+            fig_challenge,
+            fig_mon,
+            fig_dartboard
+        )
+        st.download_button(
+            label="Download PDF Report",
+            data=pdf_data,
+            file_name="MON_Attractiveness_Analysis.pdf",
+            mime="application/pdf",
+            width="stretch"
+        )
+    except Exception as e:
+        st.warning(
+            "PDF export is currently unavailable on this server "
+            "(missing Chrome for graph rendering). "
+            "The rest of the dashboard works normally."
+        )
+        st.caption(f"Technical detail: {type(e).__name__}")
 else:
     st.info(
         "PDF export becomes available once Potential, Challenge, "
