@@ -1,14 +1,17 @@
-
 import os
 
-from dotenv import load_dotenv
 from notion_client import Client
 
-load_dotenv()
-
-NOTION_TOKEN = os.getenv("NOTION_TOKEN")
-DATABASE_ID = os.getenv("NOTION_DATABASE_ID")
-
+# Works both locally (.env) and on Streamlit Cloud (Secrets)
+try:
+    import streamlit as st
+    NOTION_TOKEN = st.secrets.get("NOTION_TOKEN") or os.getenv("NOTION_TOKEN")
+    DATABASE_ID = st.secrets.get("NOTION_DATABASE_ID") or os.getenv("NOTION_DATABASE_ID")
+except Exception:
+    from dotenv import load_dotenv
+    load_dotenv()
+    NOTION_TOKEN = os.getenv("NOTION_TOKEN")
+    DATABASE_ID = os.getenv("NOTION_DATABASE_ID")
 
 def get_notion_client():
     if not NOTION_TOKEN:
