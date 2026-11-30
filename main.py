@@ -14,8 +14,10 @@ from src.notion_data import get_all_opportunities
 # -----------------------------------
 
 # Separate threshold controls for Potential and Challenge
+# These are the DEFAULT values used when the app starts.
+# You can still adjust them live in the sidebar.
 POTENTIAL_THRESHOLD = 5.5
-CHALLENGE_THRESHOLD = 3.55
+CHALLENGE_THRESHOLD = 7.45
 
 # -----------------------------------
 # 1. Page configuration
@@ -78,24 +80,34 @@ with st.sidebar:
 
     st.divider()
     st.subheader("Quadrant thresholds")
-    
+
+    # Defaults come from the constants at the top of this file.
+    # Changing the number inputs updates the live dashboard;
+    # change the top-level constants if you want new defaults on next restart.
     POTENTIAL_THRESHOLD = st.number_input(
-        "Potential Threshold", 
-        min_value=1.0, max_value=10.0, 
-        value=3.98, step=0.01
+        "Potential Threshold",
+        min_value=1.0,
+        max_value=10.0,
+        value=float(POTENTIAL_THRESHOLD),
+        step=0.01,
+        key="potential_threshold",
     )
     CHALLENGE_THRESHOLD = st.number_input(
-        "Challenge Threshold", 
-        min_value=1.0, max_value=10.0, 
-        value=3.98, step=0.01
+        "Challenge Threshold",
+        min_value=1.0,
+        max_value=10.0,
+        value=float(CHALLENGE_THRESHOLD),
+        step=0.01,
+        key="challenge_threshold",
     )
 
     st.caption(
-        "Change the threshold variables at the top of `main.py` "
-        "to move the centre lines. After changing them, update "
-        "your Notion formula as shown below."
+        "The values above control the cross-hairs and quadrant colours "
+        "on this dashboard. To change the *default* values that appear "
+        "when the app starts, edit the constants at the top of `main.py`. "
+        "Keep your Notion formula in sync with the values you use."
     )
-    
+
     st.markdown(
         f"""
 **Notion formula to keep in sync**
@@ -466,13 +478,23 @@ st.divider()
 
 st.header("MON Attractiveness Map")
 
+# Because Y is inverted (Attractiveness = 11 − Challenge), the horizontal
+# threshold line must also be inverted so it matches the classification logic:
+#   Low Challenge  ⇔  Challenge < CHALLENGE_THRESHOLD
+#                 ⇔  Attractiveness > 11 − CHALLENGE_THRESHOLD
+# High challenge therefore correctly appears in the LOWER quadrants
+# (Moon Shot and Questionable).
+attractiveness_threshold = 11 - CHALLENGE_THRESHOLD
+
 st.caption(
     "X = Potential (higher is better).  "
     "Y = Challenge Attractiveness = 11 − Challenge "
     "(higher Y means *lower* challenge, i.e. easier).  "
-    f"The cross-hair is drawn at the configurable thresholds: "
-    f"Potential threshold = {POTENTIAL_THRESHOLD}, "
-    f"Challenge threshold = {CHALLENGE_THRESHOLD}."
+    f"Cross-hair: Potential ≥ {POTENTIAL_THRESHOLD:.2f}, "
+    f"Challenge < {CHALLENGE_THRESHOLD:.2f} "
+    f"(i.e. Attractiveness > {attractiveness_threshold:.2f}). "
+    "High-challenge opportunities therefore sit in the lower half "
+    "(Moon Shot / Questionable)."
 )
 
 mon_df = aggregated_df.dropna(
@@ -508,37 +530,38 @@ if not mon_df.empty:
     )
 
     pt = POTENTIAL_THRESHOLD
-    ct = CHALLENGE_THRESHOLD
+    # Horizontal line on the *Attractiveness* axis (inverted)
+    at = attractiveness_threshold
 
-    # Quadrant background colours using independent thresholds
-    # Top-right  (High Pot, Low Challenge)
+    # Quadrant background colours (consistent with dartboard / Notion logic)
+    # Top-right  (High Pot, Low Challenge)  → Gold Mine
     fig_mon.add_shape(
         type="rect",
-        x0=pt, x1=10, y0=ct, y1=10,
+        x0=pt, x1=10, y0=at, y1=10,
         fillcolor="rgba(218, 165, 32, 0.12)",
         line=dict(width=0),
         layer="below"
     )
-    # Top-left   (Low Pot, Low Challenge)
+    # Top-left   (Low Pot, Low Challenge)   → Quick Win
     fig_mon.add_shape(
         type="rect",
-        x0=1, x1=pt, y0=ct, y1=10,
+        x0=1, x1=pt, y0=at, y1=10,
         fillcolor="rgba(100, 149, 237, 0.12)",
         line=dict(width=0),
         layer="below"
     )
-    # Bottom-right (High Pot, High Challenge)
+    # Bottom-right (High Pot, High Challenge) → Moon Shot
     fig_mon.add_shape(
         type="rect",
-        x0=pt, x1=10, y0=1, y1=ct,
+        x0=pt, x1=10, y0=1, y1=at,
         fillcolor="rgba(80, 170, 120, 0.12)",
         line=dict(width=0),
         layer="below"
     )
-    # Bottom-left  (Low Pot, High Challenge)
+    # Bottom-left  (Low Pot, High Challenge)  → Questionable
     fig_mon.add_shape(
         type="rect",
-        x0=1, x1=pt, y0=1, y1=ct,
+        x0=1, x1=pt, y0=1, y1=at,
         fillcolor="rgba(180, 90, 90, 0.12)",
         line=dict(width=0),
         layer="below"
@@ -552,12 +575,12 @@ if not mon_df.empty:
     )
 
     fig_mon.add_hline(
-        y=ct,
+        y=at,
         line_dash="dash",
         line_color="white",
         line_width=1
     )
-    
+
     fig_mon.update_layout(
         height=800,
         margin=dict(l=50, r=50, t=80, b=100),
@@ -581,13 +604,11 @@ if not mon_df.empty:
         )
     )
 
-    # Correct quadrant annotations
-    # (mid-points of each quadrant relative to threshold)
-    # Correct quadrant annotations relative to both thresholds
+    # Mid-points of each quadrant relative to the (inverted) thresholds
     left_x = (1 + pt) / 2
     right_x = (pt + 10) / 2
-    top_y = (ct + 10) / 2
-    bottom_y = (1 + ct) / 2
+    top_y = (at + 10) / 2
+    bottom_y = (1 + at) / 2
 
 
     fig_mon.add_annotation(
