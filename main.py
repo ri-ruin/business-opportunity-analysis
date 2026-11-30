@@ -14,8 +14,8 @@ from src.notion_data import get_all_opportunities
 # -----------------------------------
 
 # Separate threshold controls for Potential and Challenge
-POTENTIAL_THRESHOLD = 3.98
-CHALLENGE_THRESHOLD = 3.98
+POTENTIAL_THRESHOLD = 5.5
+CHALLENGE_THRESHOLD = 3.55
 
 # -----------------------------------
 # 1. Page configuration
