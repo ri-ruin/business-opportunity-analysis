@@ -898,7 +898,7 @@ col1, col2 = st.columns(2, gap="large")
 
 with col1:
 
-   st.subheader("Gold Mine")
+    st.subheader("Gold Mine")
     st.markdown(
         f"**High Potential (≥ {POTENTIAL_THRESHOLD}), "
         f"Low Challenge (< {CHALLENGE_THRESHOLD})**"
