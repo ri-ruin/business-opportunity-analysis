@@ -470,8 +470,9 @@ st.caption(
     "X = Potential (higher is better).  "
     "Y = Challenge Attractiveness = 11 − Challenge "
     "(higher Y means *lower* challenge, i.e. easier).  "
-    f"The cross-hair is drawn at the configurable threshold "
-    f"({QUADRANT_THRESHOLD})."
+    f"The cross-hair is drawn at the configurable thresholds: "
+    f"Potential threshold = {POTENTIAL_THRESHOLD}, "
+    f"Challenge threshold = {CHALLENGE_THRESHOLD}."
 )
 
 mon_df = aggregated_df.dropna(
@@ -651,8 +652,8 @@ st.header("Agile Focus Dartboard")
 st.caption(
     "Opportunities are positioned automatically according "
     "to their aggregated Potential and Challenge scores. "
-    f"Classification uses the same threshold ({QUADRANT_THRESHOLD}) "
-    "as the Attractiveness Map."
+    f"Classification uses the configured thresholds: "
+    f"Potential = {POTENTIAL_THRESHOLD}, Challenge = {CHALLENGE_THRESHOLD}."
 )
 
 # Prepare dartboard data directly from aggregated scores
