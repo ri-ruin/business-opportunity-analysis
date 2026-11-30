@@ -17,7 +17,7 @@ from src.notion_data import get_all_opportunities
 # Attractiveness Map, Dartboard classification, and PDF.
 # If you change this value, also update the Notion formula
 # (see the note at the bottom of the sidebar).
-QUADRANT_THRESHOLD = 5.5
+QUADRANT_THRESHOLD = 6.5
 
 
 # -----------------------------------
