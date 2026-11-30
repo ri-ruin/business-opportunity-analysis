@@ -13,12 +13,9 @@ from src.notion_data import get_all_opportunities
 # 0. Configurable settings (change here)
 # -----------------------------------
 
-# Single place to control the quadrant boundary used in the
-# Attractiveness Map, Dartboard classification, and PDF.
-# If you change this value, also update the Notion formula
-# (see the note at the bottom of the sidebar).
-QUADRANT_THRESHOLD = 3.98
-
+# Separate threshold controls for Potential and Challenge
+POTENTIAL_THRESHOLD = 3.98
+CHALLENGE_THRESHOLD = 3.98
 
 # -----------------------------------
 # 1. Page configuration
@@ -71,7 +68,6 @@ def load_opportunities():
 
     return pd.DataFrame(data)
 
-
 # Sidebar controls
 with st.sidebar:
     st.header("Controls")
@@ -81,30 +77,38 @@ with st.sidebar:
         st.rerun()
 
     st.divider()
-    st.subheader("Quadrant threshold")
-    st.caption(
-        f"Current threshold: **{QUADRANT_THRESHOLD}**\n\n"
-        "Change `QUADRANT_THRESHOLD` at the top of `main.py` "
-        "to move the centre lines. After changing it, also update "
-        "the Notion formula (see below)."
+    st.subheader("Quadrant thresholds")
+    
+    POTENTIAL_THRESHOLD = st.number_input(
+        "Potential Threshold", 
+        min_value=1.0, max_value=10.0, 
+        value=3.98, step=0.01
     )
+    CHALLENGE_THRESHOLD = st.number_input(
+        "Challenge Threshold", 
+        min_value=1.0, max_value=10.0, 
+        value=3.98, step=0.01
+    )
+
+    st.caption(
+        "Change the threshold variables at the top of `main.py` "
+        "to move the centre lines. After changing them, update "
+        "your Notion formula as shown below."
+    )
+    
     st.markdown(
         f"""
 **Notion formula to keep in sync**
 
-Collapsed Potential / Challenge stay the same.
+Quadrant formula – replace thresholds with your values:
+if(Collapsed Potential >= {POTENTIAL_THRESHOLD} and Collapsed Challenge < {CHALLENGE_THRESHOLD},
+"1. Sweet Spot (High Potential / Low Challenge)",
+if(Collapsed Potential >= {POTENTIAL_THRESHOLD} and Collapsed Challenge >= {CHALLENGE_THRESHOLD},
+"2. Invest & De-risk (High Potential / High Challenge)",
+if(Collapsed Potential < {POTENTIAL_THRESHOLD} and Collapsed Challenge < {CHALLENGE_THRESHOLD},
+"3. Maintain (Low Potential / Low Challenge)",
+"4. Avoid (Low Potential / High Challenge)")))
 
-Quadrant formula – replace every `5.5` with `{QUADRANT_THRESHOLD}`:
-
-```
-if(Collapsed Potential >= {QUADRANT_THRESHOLD} and Collapsed Challenge < {QUADRANT_THRESHOLD},
-  "1. Sweet Spot (High Potential / Low Challenge)",
-  if(Collapsed Potential >= {QUADRANT_THRESHOLD} and Collapsed Challenge >= {QUADRANT_THRESHOLD},
-    "2. Invest & De-risk (High Potential / High Challenge)",
-    if(Collapsed Potential < {QUADRANT_THRESHOLD} and Collapsed Challenge < {QUADRANT_THRESHOLD},
-      "3. Maintain (Low Potential / Low Challenge)",
-      "4. Avoid (Low Potential / High Challenge)")))
-```
 """
     )
 
@@ -502,56 +506,57 @@ if not mon_df.empty:
         template="plotly_dark"
     )
 
-    t = QUADRANT_THRESHOLD
+    pt = POTENTIAL_THRESHOLD
+    ct = CHALLENGE_THRESHOLD
 
-    # Quadrant background colours
-    # Top-right  (High Pot, Low Challenge)  → Gold Mine
+    # Quadrant background colours using independent thresholds
+    # Top-right  (High Pot, Low Challenge)
     fig_mon.add_shape(
         type="rect",
-        x0=t, x1=10, y0=t, y1=10,
+        x0=pt, x1=10, y0=ct, y1=10,
         fillcolor="rgba(218, 165, 32, 0.12)",
         line=dict(width=0),
         layer="below"
     )
-    # Top-left   (Low Pot, Low Challenge)   → Quick Win
+    # Top-left   (Low Pot, Low Challenge)
     fig_mon.add_shape(
         type="rect",
-        x0=1, x1=t, y0=t, y1=10,
+        x0=1, x1=pt, y0=ct, y1=10,
         fillcolor="rgba(100, 149, 237, 0.12)",
         line=dict(width=0),
         layer="below"
     )
-    # Bottom-right (High Pot, High Challenge) → Moon Shot
+    # Bottom-right (High Pot, High Challenge)
     fig_mon.add_shape(
         type="rect",
-        x0=t, x1=10, y0=1, y1=t,
+        x0=pt, x1=10, y0=1, y1=ct,
         fillcolor="rgba(80, 170, 120, 0.12)",
         line=dict(width=0),
         layer="below"
     )
-    # Bottom-left  (Low Pot, High Challenge)  → Questionable
+    # Bottom-left  (Low Pot, High Challenge)
     fig_mon.add_shape(
         type="rect",
-        x0=1, x1=t, y0=1, y1=t,
+        x0=1, x1=pt, y0=1, y1=ct,
         fillcolor="rgba(180, 90, 90, 0.12)",
         line=dict(width=0),
         layer="below"
     )
 
     fig_mon.add_vline(
-        x=t,
+        x=pt,
         line_dash="dash",
         line_color="white",
         line_width=1
     )
 
     fig_mon.add_hline(
-        y=t,
+        y=ct,
         line_dash="dash",
         line_color="white",
         line_width=1
     )
-
+    
     fig_mon.update_layout(
         height=800,
         margin=dict(l=50, r=50, t=80, b=100),
@@ -577,10 +582,12 @@ if not mon_df.empty:
 
     # Correct quadrant annotations
     # (mid-points of each quadrant relative to threshold)
-    left_x = (1 + t) / 2
-    right_x = (t + 10) / 2
-    top_y = (t + 10) / 2
-    bottom_y = (1 + t) / 2
+    # Correct quadrant annotations relative to both thresholds
+    left_x = (1 + pt) / 2
+    right_x = (pt + 10) / 2
+    top_y = (ct + 10) / 2
+    bottom_y = (1 + ct) / 2
+
 
     fig_mon.add_annotation(
         x=right_x,
@@ -662,16 +669,11 @@ dartboard_df["Challenge Attractiveness"] = (
     11 - dartboard_df["Collapsed Challenge"]
 )
 
-# Classify using the configurable threshold
-# Gold Mine   = High Potential AND Low Challenge
-# Moon Shot   = High Potential AND High Challenge
-# Quick Win   = Low Potential  AND Low Challenge
-# Questionable= Low Potential  AND High Challenge
+# Classify using the configurable independent thresholds
+high_potential = dartboard_df["Collapsed Potential"] >= POTENTIAL_THRESHOLD
+low_challenge = dartboard_df["Collapsed Challenge"] < CHALLENGE_THRESHOLD
 
 dartboard_df["Dartboard Category"] = "Questionable"
-
-high_potential = dartboard_df["Collapsed Potential"] >= QUADRANT_THRESHOLD
-low_challenge = dartboard_df["Collapsed Challenge"] < QUADRANT_THRESHOLD
 
 dartboard_df.loc[
     high_potential & low_challenge,
@@ -692,7 +694,6 @@ dartboard_df.loc[
     ~high_potential & ~low_challenge,
     "Dartboard Category"
 ] = "Questionable"
-
 
 # Create dartboard
 
@@ -897,11 +898,10 @@ col1, col2 = st.columns(2, gap="large")
 
 with col1:
 
-    st.subheader("Gold Mine")
-
+   st.subheader("Gold Mine")
     st.markdown(
-        f"**High Potential (≥ {QUADRANT_THRESHOLD}), "
-        f"Low Challenge (< {QUADRANT_THRESHOLD})**"
+        f"**High Potential (≥ {POTENTIAL_THRESHOLD}), "
+        f"Low Challenge (< {CHALLENGE_THRESHOLD})**"
     )
 
     st.write(
@@ -912,12 +912,10 @@ with col1:
     st.divider()
 
     st.subheader("Moon Shot")
-
     st.markdown(
-        f"**High Potential (≥ {QUADRANT_THRESHOLD}), "
-        f"High Challenge (≥ {QUADRANT_THRESHOLD})**"
+        f"**High Potential (≥ {POTENTIAL_THRESHOLD}), "
+        f"High Challenge (≥ {CHALLENGE_THRESHOLD})**"
     )
-
     st.write(
         "Massive upside, but difficult, costly, or slow to capture; "
         "best kept open as a long-term growth option."
@@ -927,12 +925,10 @@ with col1:
 with col2:
 
     st.subheader("Quick Win")
-
     st.markdown(
-        f"**Low Potential (< {QUADRANT_THRESHOLD}), "
-        f"Low Challenge (< {QUADRANT_THRESHOLD})**"
+        f"**Low Potential (< {POTENTIAL_THRESHOLD}), "
+        f"Low Challenge (< {CHALLENGE_THRESHOLD})**"
     )
-
     st.write(
         "Smaller upside, but easy and fast to enter; useful for "
         "generating early cash flow or acting as a backup option."
@@ -941,12 +937,10 @@ with col2:
     st.divider()
 
     st.subheader("Questionable")
-
     st.markdown(
-        f"**Low Potential (< {QUADRANT_THRESHOLD}), "
-        f"High Challenge (≥ {QUADRANT_THRESHOLD})**"
+        f"**Low Potential (< {POTENTIAL_THRESHOLD}), "
+        f"High Challenge (≥ {CHALLENGE_THRESHOLD})**"
     )
-
     st.write(
         "Limited reward paired with high difficulty and risk; "
         "typically placed in storage rather than pursued."
